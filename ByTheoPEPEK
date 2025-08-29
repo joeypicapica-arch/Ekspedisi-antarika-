@@ -1,0 +1,123 @@
+--// SNAP TELEPORT + ANTI FALL/CRASH/BAN (By CANDRAINDO HUB)
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local player = Players.LocalPlayer
+
+--=== Anti Fall / Anti Crash ===--
+local function setupAntiFall()
+    local char = player.Character or player.CharacterAdded:Wait()
+    local hum = char:WaitForChild("Humanoid", 5)
+    local hrp = char:WaitForChild("HumanoidRootPart", 5)
+    if not hum or not hrp then return end
+
+    -- Anti fall damage
+    hum.StateChanged:Connect(function(_, new)
+        pcall(function()
+            if new == Enum.HumanoidStateType.Freefall then
+                hum:ChangeState(Enum.HumanoidStateType.GettingUp)
+            end
+        end)
+    end)
+
+    -- Anti mati jatuh
+    hum:GetPropertyChangedSignal("Health"):Connect(function()
+        pcall(function()
+            if hum and hum.Health <= 0 then
+                hum.Health = 100
+            end
+        end)
+    end)
+
+    -- Cegah HRP Anchor
+    hrp:GetPropertyChangedSignal("Anchored"):Connect(function()
+        pcall(function()
+            if hrp and hrp.Parent then
+                hrp.Anchored = false
+            end
+        end)
+    end)
+end
+
+player.CharacterAdded:Connect(function()
+    task.wait(1)
+    setupAntiFall()
+end)
+
+if player.Character then
+    setupAntiFall()
+end
+
+print("[CANDRAINDO HUB] AntiFall & AntiCrash Aktif")
+
+--=== DATA CHECKPOINTS (KOORDINAT BARU) ===--
+local checkpoints = {
+    {pos = Vector3.new(-6016, -159, -36), look = Vector3.new(-0.93, 0.00, -0.38), wait = 79},     -- Basecamp -> CP1 (01:19)
+    {pos = Vector3.new(-3720, 342, 234),  look = Vector3.new(-0.45, -0.00, 0.89), wait = 202},    -- CP1 -> CP2 (03:22)
+    {pos = Vector3.new(1790, 218, -138),  look = Vector3.new(0.17, -0.00, -0.99), wait = 294},    -- CP2 -> CP3 (04:54)
+    {pos = Vector3.new(5891, 429, -20),   look = Vector3.new(-0.55, 0.00, 0.84),  wait = 162},    -- CP3 -> CP4 (02:42)
+    {pos = Vector3.new(8992, 720, 102),   look = Vector3.new(0.77, 0.00, -0.64),  wait = 83},     -- CP4 -> CP5 (01:23)
+    {pos = Vector3.new(10988, 661, 110),  look = Vector3.new(-0.30, 0.00, -0.95), wait = 0},      -- Finish
+}
+
+--=== TELEPORT FUNCTION ===--
+local function safeTeleport(char, pos, look)
+    local hrp = char:WaitForChild("HumanoidRootPart", 5)
+    if not hrp then return end
+
+    -- Naik 5 stud biar ga nyangkut di tanah/map belum render
+    local safePos = Vector3.new(pos.X, pos.Y + 5, pos.Z)
+    hrp.CFrame = CFrame.new(safePos, safePos + look)
+
+    -- Tunggu terrain ke-load (anti jatuh tembus)
+    local t = tick()
+    while tick() - t < 3 do
+        if workspace:FindPartOnRayWithIgnoreList(Ray.new(safePos, Vector3.new(0, -50, 0)), {char}) then
+            break
+        end
+        task.wait(0.1)
+    end
+
+    -- Reposition sekali lagi biar fix di tanah
+    hrp.CFrame = CFrame.new(pos, pos + look)
+end
+
+--=== MAIN EXECUTION ===--
+task.spawn(function()
+    local char = player.Character or player.CharacterAdded:Wait()
+    setupAntiFall()
+    task.wait(2)
+
+    for i = 1, #checkpoints do
+        local cp = checkpoints[i]
+        safeTeleport(char, cp.pos, cp.look)
+        print("[CANDRAINDO HUB] Teleported to checkpoint "..i)
+
+        if cp.wait and cp.wait > 0 then
+            task.wait(cp.wait) -- jeda sesuai durasi
+        end
+    end
+
+    print("[CANDRAINDO HUB] Semua Teleport selesai (Total 13:47)")
+end)
+-- AUTO JUMP SIMPLE (By CANDRAINDO HUB)
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+local RunService = game:GetService("RunService")
+
+-- bersihin eksekusi lama biar ga dobel
+if shared._AutoJumpLoop then
+    shared._AutoJumpLoop:Disconnect()
+    shared._AutoJumpLoop = nil
+end
+
+-- loop lompat
+shared._AutoJumpLoop = RunService.RenderStepped:Connect(function()
+    local char = player.Character
+    if char then
+        local hum = char:FindFirstChildOfClass("Humanoid")
+        if hum and hum.Health > 0 then
+            hum.Jump = true
+        end
+    end
+end)
